@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>NKONNECT Admin</title>
+<style>
+:root{--navy:#0a1a5c;--cyan:#00a3ff;--line:#e4e9f2;--mut:#667085}*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f4f7fc;color:#101828;max-width:760px;margin:auto;padding-bottom:40px}
+header{background:var(--navy);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header button{background:none;border:1px solid #fff5;color:#fff;border-radius:8px;padding:6px 10px}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}.tabs a{flex:1;text-align:center;padding:13px;color:var(--mut);font-weight:600}.tabs a.on{color:var(--navy);border-bottom:3px solid var(--cyan)}
+.p{padding:16px}input,select,button.b{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin-top:10px;background:#fff}
+button.b{background:var(--navy);color:#fff;border:0;font-weight:600}button.s{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.c small{color:var(--mut)}.c b{display:block;font-size:20px;margin-top:4px}
+.r{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.r small{color:var(--mut);display:block}.row{display:flex;justify-content:space-between;gap:8px}
+.neg{color:#d92d20}.pos{color:#039855}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#eef2fb}.bad{background:#fde8e6;color:#d92d20}
+#t{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none}#t.on{opacity:1}
+</style></head><body><div id="t"></div>
+<div id="login" class="p" style="margin-top:60px"><h2>NKONNECT Admin</h2><input id="u" placeholder="Admin username" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button class="b" onclick="login()">Sign in</button></div>
+<div id="app" style="display:none"><header><b>NKONNECT Admin</b><button onclick="out()">Sign out</button></header>
+<div class="tabs"><a data-k="ov" onclick="tab('ov')">Overview</a><a data-k="us" onclick="tab('us')">Users</a><a data-k="tx" onclick="tab('tx')">Transactions</a></div><div class="p" id="v"></div></div>
+<script>
+const $=id=>document.getElementById(id),N=n=>'₦'+Number(n||0).toLocaleString('en-NG');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tk=sessionStorage.getItem('nk_admin');
+function toast(m){const t=$('t');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500)}
+async function api(p,m,b){const r=await fetch('/api/admin/'+p,{method:m||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));
+ if(r.status===401&&p!=='login'){out();throw new Error(j.error||'Sign in again')}if(!r.ok)throw new Error(j.error||'Failed');return j}
+async function login(){try{const r=await api('login','POST',{username:$('u').value,password:$('pw').value});tk=r.token;sessionStorage.setItem('nk_admin',tk);show()}catch(e){toast(e.message)}}
+function out(){tk=null;sessionStorage.removeItem('nk_admin');$('app').style.display='none';$('login').style.display='block'}
+function show(){$('login').style.display='none';$('app').style.display='block';tab('ov')}
+function tab(k){document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.k===k));({ov,us:users,tx})[k]().catch(e=>toast(e.message))}
+async function ov(){const s=await api('stats');$('v').innerHTML=`<div class="g">${[['Users',s.users],['Wallet total',N(s.walletTotal)],['Total funded',N(s.funded)+' ('+s.fundCount+')'],['Total sales',N(s.sales)+' ('+s.salesCount+')'],['Pending sales',s.pending],['Failed sales',s.failed]].map(x=>`<div class="c"><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`}
+async function users(q){const r=await api('users'+(q?'?q='+encodeURIComponent(q):''));
+ $('v').innerHTML=`<input id="q" placeholder="Search username, phone, email" value="${esc(q||'')}"><button class="b" onclick="users($('q').value)">Search</button>`+r.users.map(u=>`<div class="r"><div class="row"><b>${esc(u.username)}</b><b>${N(u.balance)}</b></div><small>${esc(u.name)} · ${esc(u.phone)}</small><small>${esc(u.email)}</small>${u.banned?'<span class="tag bad">disabled</span>':''}
+ <div class="row" style="margin-top:8px"><button class="s" onclick="adj('${u._id}')">Credit / debit</button><button class="s" onclick="ban('${u._id}',${!u.banned})">${u.banned?'Enable':'Disable'}</button></div></div>`).join('')||'<p>No users.</p>'}
+async function adj(id){const a=prompt('Amount in naira. Use a minus sign to debit (example: -500)');if(!a)return;const n=prompt('Reason (required)');if(!n)return;
+ try{const r=await api('users/'+id+'/adjust','POST',{amount:a,note:n});toast('New balance '+N(r.balance));users($('q')&&$('q').value)}catch(e){toast(e.message)}}
+async function ban(id,b){if(!confirm(b?'Disable this account?':'Enable this account?'))return;try{await api('users/'+id+'/ban','POST',{banned:b});users($('q')&&$('q').value)}catch(e){toast(e.message)}}
+async function tx(st){const r=await api('tx'+(st?'?status='+st:''));
+ $('v').innerHTML=`<select id="f" onchange="tx(this.value)">${['','pending','success','failed'].map(x=>`<option value="${x}" ${x===(st||'')?'selected':''}>${x||'All'}</option>`).join('')}</select>`+r.tx.map(t=>`<div class="r"><div class="row"><span>${esc(t.desc)}</span><b class="${t.amount<0?'neg':'pos'}">${t.amount<0?'-':'+'}${N(Math.abs(t.amount))}</b></div><small>${esc(t.username)} · ${new Date(t.createdAt).toLocaleString()}</small><span class="tag ${t.status==='failed'?'bad':''}">${esc(t.status)}</span> <small style="display:inline">${esc(t.ref)}</small></div>`).join('')||'<p>No transactions.</p>'}
+if(tk)show();
+</script></body></html>

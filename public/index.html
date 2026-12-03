@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a5c"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>NKONNECT</title>
+<style>
+:root{--navy:#0a1a5c;--cyan:#00a3ff;--ink:#101828;--mut:#667085;--bg:#f4f7fc;--card:#fff;--line:#e4e9f2}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);max-width:480px;margin:auto;min-height:100vh;padding-bottom:84px}
+.screen{display:none;min-height:100vh}.screen.on{display:block}
+.hero{background:linear-gradient(160deg,var(--navy),#12308f);color:#fff;padding:calc(env(safe-area-inset-top) + 40px) 24px 32px}
+.hero img{width:84px;height:84px;border-radius:22px;background:#fff}
+h1{font-size:28px;margin:18px 0 8px}p{line-height:1.5}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:600;background:var(--navy);color:#fff;margin-top:12px}
+.btn.alt{background:var(--cyan)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.pad{padding:24px}label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
+input,select{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#fff}
+.slide{padding:calc(env(safe-area-inset-top)+40px) 28px;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:100vh}
+.dots{display:flex;gap:8px;justify-content:center;margin:18px 0}.dots i{width:8px;height:8px;border-radius:4px;background:#c5cde0}.dots i.on{width:22px;background:var(--navy)}
+.top{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 20px 70px;border-radius:0 0 28px 28px}
+.top b{font-size:18px}.bal{font-size:34px;font-weight:700;margin-top:14px}
+.acct{background:linear-gradient(135deg,#12308f,var(--cyan));color:#fff;border-radius:20px;margin:-48px 20px 0;padding:18px;position:relative}
+.acct .n{font-size:26px;font-weight:700;letter-spacing:1px;margin:6px 0}
+.acts{display:flex;gap:12px;margin:16px 20px}.acts .btn{margin:0}
+h3{margin:18px 20px 10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 20px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 6px;text-align:center;font-size:13px;font-weight:600}
+.f span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;margin:0 auto 8px;font-size:20px}
+.tx{display:flex;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);background:#fff}
+.tx small{color:var(--mut);display:block}.neg{color:#d92d20}.pos{color:#039855}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#fff;border-top:1px solid var(--line);padding:8px 0 calc(env(safe-area-inset-bottom) + 8px)}
+nav a{flex:1;text-align:center;font-size:12px;color:var(--mut);padding:6px}nav a.on{color:var(--navy);font-weight:700}
+nav a span{display:block;font-size:20px}
+.head{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 16px) 20px 8px}.head button{border:0;background:none;font-size:22px}
+.row{display:flex;justify-content:space-between;padding:16px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.red{color:#d92d20}
+.pin{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin-top:20px}
+.pin button{height:72px;border-radius:50%;border:0;background:#e6e9f2;font-size:24px}
+.dot{display:flex;gap:14px;justify-content:center;margin:20px 0}.dot i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}.dot i.on{background:#fff}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:9}#toast.on{opacity:1}
+#ld{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(10,26,92,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#ld.on{display:grid}#ld.boot{background:var(--navy)}
+.lg{position:relative;width:132px;height:132px;border-radius:50%;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:pulse 1.6s ease-in-out infinite}
+.lg img{position:absolute;inset:14px;width:104px;height:104px}
+.lg .r{transform-origin:51.13% 51.38%;animation:spin 1.2s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.lg,.lg .r{animation-duration:4s}}
+</style></head><body>
+<div id="toast"></div>
+<div id="ld" class="on boot" aria-label="Loading"><div class="lg"><img class="r" src="icons/logo-ring.png" alt=""><img class="n" src="icons/logo-n.png" alt=""></div></div>
+
+<section class="screen" id="onb"><div class="slide">
+<div style="font-size:72px" id="oi">📱</div><h1 id="ot" style="margin-top:20px"></h1><p id="od" style="color:var(--mut)"></p>
+<div class="dots" id="odots"></div><button class="btn" id="onext">Next</button></div></section>
+
+<section class="screen" id="welcome"><div class="hero" style="min-height:100vh;display:flex;flex-direction:column;justify-content:center">
+<img src="icons/icon-192.png" alt="NKONNECT"><h1>Welcome to NKONNECT</h1>
+<p>Buy airtime and data, pay bills and manage your wallet in one place.</p>
+<button class="btn ghost" onclick="go('signup')">Create account</button><button class="btn alt" onclick="go('signin')">Sign in</button></div></section>
+
+<section class="screen" id="signup"><div class="pad"><h1>Create account</h1>
+<label>Full name</label><input id="su_name"><label>Username</label><input id="su_user"><label>Phone number</label><input id="su_phone" type="tel">
+<label>Email</label><input id="su_email" type="email"><label>Referral username (optional)</label><input id="su_ref">
+<label>Password</label><input id="su_pw" type="password"><label>Confirm password</label><input id="su_pw2" type="password">
+<button class="btn" onclick="signup()">Continue</button>
+<p style="text-align:center;margin-top:14px;color:var(--mut)">Have an account? <a href="#" onclick="go('signin');return false" style="color:var(--cyan)">Sign in</a></p></div></section>
+
+<section class="screen" id="signin"><div class="pad"><h1>Sign in</h1>
+<label>Username</label><input id="si_user"><label>Password</label><input id="si_pw" type="password">
+<button class="btn" onclick="signin()">Sign in</button>
+<p style="text-align:center;margin-top:14px"><a href="#" onclick="go('signup');return false" style="color:var(--cyan)">Create account</a></p></div></section>
+
+<section class="screen" id="pin" style="background:var(--navy);color:#fff;text-align:center;padding-top:calc(env(safe-area-inset-top) + 50px)">
+<img src="icons/icon-192.png" width="90" style="border-radius:24px;background:#fff"><h2 id="pint" style="margin-top:16px">Create transaction PIN</h2>
+<div class="dot" id="pdots"><i></i><i></i><i></i><i></i></div><div class="pin" id="pad"></div></section>
+
+<section class="screen" id="home"><div class="top"><div style="display:flex;justify-content:space-between"><div><small>Good day</small><br><b id="hu"></b></div><span style="font-size:22px">🔔</span></div>
+<div style="margin-top:18px;color:#b9c6f2">Wallet balance</div><div class="bal" id="hb"></div></div>
+<div class="acct"><small>Wallet ID</small><div class="n" id="ha"></div><small>Fund with card or bank transfer via Paystack</small></div>
+<div class="acts"><button class="btn" onclick="go('wallet')">Fund wallet</button><button class="btn ghost" onclick="go('wallet')">History</button></div>
+<h3>Features</h3><div class="grid" id="feat"></div></section>
+
+<section class="screen" id="svc"><div class="head"><button onclick="go('home')">←</button><h2 id="svt"></h2></div><div class="pad" id="svb"></div></section>
+
+<section class="screen" id="wallet"><div class="head"><h2>Wallet</h2></div>
+<div class="pad"><div style="color:var(--mut)">Balance</div><div class="bal" id="wb" style="color:var(--navy)"></div>
+<label>Amount to add (₦)</label><input id="fa" type="number" inputmode="numeric" placeholder="1000"><button class="btn alt" onclick="fund()">Fund wallet</button></div>
+<h3>History</h3><div id="hist"></div></section>
+
+<section class="screen" id="profile"><div class="head"><h2>Profile</h2></div>
+<div style="text-align:center;padding:10px"><img src="icons/icon-192.png" width="96" style="border-radius:50%"><h2 id="pn" style="margin-top:10px"></h2></div>
+<div class="row" onclick="changePin()">Change transaction PIN <span>›</span></div>
+<div class="row" onclick="toast('Help center coming soon')">Help center <span>›</span></div>
+<div class="row red" onclick="del()">Delete my account</div><div class="row red" onclick="logout()">Logout</div></section>
+
+<nav id="nav"><a data-t="home" onclick="go('home')"><span>🏠</span>Home</a><a data-t="wallet" onclick="go('wallet')"><span>👛</span>Wallet</a><a data-t="profile" onclick="go('profile')"><span>👤</span>Profile</a></nav>
+
+<script>
+const $=id=>document.getElementById(id),naira=n=>'₦'+Number(n).toLocaleString('en-NG',{minimumFractionDigits:2});
+const ls={g(k){try{return localStorage.getItem(k)}catch(e){return null}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}},d(k){try{localStorage.removeItem(k)}catch(e){}}};
+let U=null,pinBuf='',pinCb=null,busy=false;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
+let ldN=0,ldT=null;
+function ld(on){ldN=Math.max(0,ldN+(on?1:-1));clearTimeout(ldT);const o=$('ld');
+ if(ldN>0)ldT=setTimeout(()=>o.classList.add('on'),250);else if(!o.classList.contains('boot'))o.classList.remove('on')}
+async function api(...a){ld(1);try{return await apiRaw(...a)}finally{ld(0)}}
+async function apiRaw(p,method,body){const h={'Content-Type':'application/json'},t=ls.g('nk_token');if(t)h.Authorization='Bearer '+t;
+ try{const r=await fetch('/api/'+p,{method:method||'GET',headers:h,body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));
+  if(r.status===401&&t&&!/PIN/.test(j.error||'')&&p!=='signin'){logout(true)}
+  if(!r.ok)throw new Error(j.error||'Request failed');return j}catch(e){if(e instanceof TypeError)throw new Error('No connection. Try again.');throw e}}
+async function run(f){if(busy)return;busy=true;try{await f()}catch(e){toast(e.message)}busy=false}
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);
+ $('nav').style.display=(['home','wallet','profile','svc'].includes(id))?'flex':'none';
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===id));
+ if(U){$('hu').textContent=U.username;$('hb').textContent=naira(U.balance);$('ha').textContent=U.username;$('pn').textContent=U.username}
+ if(id==='wallet')wallet()}
+function setUser(r){U=r.user;if(r.token)ls.s('nk_token',r.token)}
+const OB=[['💬','Airtime solution','Buy airtime for any network in Nigeria. Enter the amount and pay from your wallet.'],['📶','Data bundles','Get affordable data plans for MTN, Airtel, Glo and 9mobile.'],['🎧','Customer support','Get help fast through live chat whenever you need it.']];let oi=0;
+function ob(){const o=OB[oi];$('oi').textContent=o[0];$('ot').textContent=o[1];$('od').textContent=o[2];$('odots').innerHTML=OB.map((_,i)=>`<i class="${i===oi?'on':''}"></i>`).join('');$('onext').textContent=oi==2?'Get started':'Next'}
+$('onext').onclick=()=>{if(oi<2){oi++;ob()}else{ls.s('nk_seen','1');go('welcome')}};
+// auth
+const v=i=>$(i).value.trim();
+function signup(){run(async()=>{const pw=$('su_pw').value;
+ if(!v('su_name')||!v('su_user')||!v('su_phone')||!v('su_email')||!pw)return toast('Fill in all required fields');
+ if(pw!==$('su_pw2').value)return toast('Passwords do not match');
+ setUser(await api('signup','POST',{name:v('su_name'),username:v('su_user'),phone:v('su_phone'),email:v('su_email'),ref:v('su_ref'),password:pw}));
+ askPin('create',async p=>{await api('pin','POST',{pin:p});U.hasPin=true;toast('PIN saved');go('home')})})}
+function signin(){run(async()=>{setUser(await api('signin','POST',{username:v('si_user'),password:$('si_pw').value}));
+ if(!U.hasPin)askPin('create',async p=>{await api('pin','POST',{pin:p});U.hasPin=true;go('home')});else go('home')})}
+function logout(quiet){ls.d('nk_token');U=null;go('signin');if(!quiet)toast('Signed out')}
+function del(){if(confirm('Delete your account? This cannot be undone.'))run(async()=>{await api('account','DELETE');ls.d('nk_token');U=null;go('welcome')})}
+// PIN
+let oldPin='';
+function askPin(mode,cb){pinBuf='';pinCb=cb;$('pint').textContent=mode==='create'?'Create transaction PIN':mode==='old'?'Enter current PIN':'Enter transaction PIN';pd();go('pin')}
+function pd(){document.querySelectorAll('#pdots i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('pad').onclick=e=>{const k=e.target.dataset.k;if(k===undefined)return;
+ if(k==='⌫')pinBuf=pinBuf.slice(0,-1);else if(k==='✓'){if(pinBuf.length<4)return toast('PIN must be 4 digits');const p=pinBuf;pinBuf='';pd();run(async()=>pinCb(p));return}
+ else if(pinBuf.length<4)pinBuf+=k;pd()};
+function changePin(){askPin('old',old=>{askPin('create',async p=>{await api('pin','POST',{pin:p,oldPin:old});toast('PIN changed');go('profile')})})}
+// features
+const NET=['MTN','Airtel','Glo','9mobile'];
+const FT=[['Data Bundle','⇅','data'],['Airtime','📞','air'],['Electricity','⚡','elec'],['Cable','📺','cable'],['Exam','📝','exam'],['Data Card','💳','card'],['Recharge Card','🖨','rc'],['Airtime to Cash','💱','a2c'],['Refer & Earn','₦','ref']];
+$('feat').innerHTML=FT.map(f=>`<div class="f" onclick="svc('${f[2]}','${f[0]}')"><span>${f[1]}</span>${f[0]}${['air','data','ref'].includes(f[2])?'':'<small style="display:block;color:var(--mut);font-weight:400">Soon</small>'}</div>`).join('');
+let cur=null;
+function svc(k,t){cur=[k,t];$('svt').textContent=t;go('svc');
+ if(k==='ref')$('svb').innerHTML=`<p>Share your username <b>${U.username}</b>. When friends sign up with it, you earn rewards.</p><button class="btn" onclick="navigator.share?navigator.share({text:'Join NKONNECT with my username: ${U.username}'}):toast('Username: ${U.username}')">Share username</button>`;
+ else if(k==='air')$('svb').innerHTML=`<label>Network</label><select id="a_n">${NET.map(n=>`<option>${n}</option>`).join('')}</select><label>Phone number</label><input id="a_p" type="tel" inputmode="numeric" maxlength="11"><label>Amount (₦)</label><input id="a_a" type="number" inputmode="numeric"><button class="btn" onclick="buyAir()">Continue</button>`;
+ else if(k==='data'){$('svb').innerHTML=`<label>Network</label><select id="d_n" onchange="loadPlans()">${NET.map(n=>`<option>${n}</option>`).join('')}</select><label>Phone number</label><input id="d_p" type="tel" inputmode="numeric" maxlength="11"><label>Plan</label><select id="d_pl"><option>Loading...</option></select><button class="btn" onclick="buyData()">Continue</button>`;loadPlans()}
+ else $('svb').innerHTML=`<p style="color:var(--mut)">${t} is coming soon.</p>`}
+async function loadPlans(){const s=$('d_pl');s.innerHTML='<option>Loading...</option>';try{const r=await api('data/plans?network='+encodeURIComponent($('d_n').value));s.innerHTML=r.plans.map(p=>`<option value="${p.code}">${p.name} - ${naira(p.price)}</option>`).join('')}catch(e){s.innerHTML='<option value="">Unavailable</option>';toast(e.message)}}
+function buyData(){const d={network:$('d_n').value,phone:$('d_p').value.trim(),plan:$('d_pl').value};
+ if(!/^0\d{10}$/.test(d.phone))return toast('Enter an 11-digit phone number');if(!d.plan)return toast('Choose a plan');
+ askPin('verify',async pin=>{const r=await api('buy','POST',{service:'data',pin,data:d});U=r.user;toast(r.message);go('home')})}
+function buyAir(){const d={network:$('a_n').value,phone:$('a_p').value.trim(),amount:Number($('a_a').value)};
+ if(!/^0\d{10}$/.test(d.phone))return toast('Enter an 11-digit phone number');if(!(d.amount>=50))return toast('Minimum is ₦50');
+ askPin('verify',async pin=>{const r=await api('buy','POST',{service:'air',pin,data:d});U=r.user;toast(r.message);go('home')})}
+// wallet
+function fund(){run(async()=>{const a=Number($('fa').value);if(!(a>=100))return toast('Minimum is ₦100');const r=await api('fund/init','POST',{amount:a});location.href=r.url})}
+async function wallet(){$('wb').textContent=naira(U.balance);
+ try{const r=await api('history');$('hist').innerHTML=r.tx.length?r.tx.map(t=>`<div class="tx"><div>${t.desc}<small>${new Date(t.createdAt).toLocaleString()} · ${t.status}</small></div><b class="${t.amount<0?'neg':'pos'}">${t.amount<0?'-':'+'}${naira(Math.abs(t.amount))}</b></div>`).join(''):'<p class="pad" style="color:var(--mut)">No transactions yet.</p>'}catch(e){}}
+// start
+(async function(){ob();const q=new URLSearchParams(location.search),ref=q.get('reference')||q.get('trxref');
+ if(ls.g('nk_token')){try{setUser(await api('me'));
+  if(ref){history.replaceState(null,'','/');try{const r=await api('fund/verify?reference='+encodeURIComponent(ref));U=r.user;toast(r.status==='success'?'Wallet funded':'Payment not confirmed yet')}catch(e){toast(e.message)}}
+  return go(U.hasPin?'home':'welcome')}catch(e){}}
+ go(ls.g('nk_seen')?'welcome':'onb')})().finally(()=>{const o=$('ld');o.classList.remove('boot');if(ldN<=0)o.classList.remove('on')});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
