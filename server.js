@@ -10,7 +10,7 @@ app.post('/api/paystack/webhook',express.raw({type:'*/*'}),async(req,res)=>{
  try{const ev=JSON.parse(req.body);if(ev.event==='charge.success')await creditOnce(ev.data.reference,ev.data.amount/100)}catch(e){console.error(e);return res.sendStatus(500)} // 500 makes Paystack retry later
  res.sendStatus(200)});
 app.use(express.json({limit:'50kb'}));
-app.use('/api',(req,res,next)=>mongoose.connection.readyState===1?next():res.status(503).json({error:'Service not ready. Try again shortly.'}));
+app.use('/api',(req,res,next)=>mongoose.connection.readyState===1?next():res.status(503).json({error:'Service not ready. Try again shortly.',nodb:!E.MONGODB_URI})); // nodb:true lets the app open in demo mode
 // credit a pending funding tx once, only if the paid amount matches
 async function creditOnce(reference,paid){
  const t=await Tx.findOneAndUpdate({ref:reference,status:'pending',amount:paid},{status:'success'});
