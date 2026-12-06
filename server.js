@@ -7,9 +7,10 @@ const app=express();app.set('trust proxy',1);
 app.post('/api/paystack/webhook',express.raw({type:'*/*'}),async(req,res)=>{
  const sig=crypto.createHmac('sha512',PS||'').update(req.body).digest('hex');
  if(sig!==req.headers['x-paystack-signature'])return res.sendStatus(401);
- try{const ev=JSON.parse(req.body);if(ev.event==='charge.success')await creditOnce(ev.data.reference,ev.data.amount/100)}catch(e){console.error(e)}
+ try{const ev=JSON.parse(req.body);if(ev.event==='charge.success')await creditOnce(ev.data.reference,ev.data.amount/100)}catch(e){console.error(e);return res.sendStatus(500)} // 500 makes Paystack retry later
  res.sendStatus(200)});
 app.use(express.json({limit:'50kb'}));
+app.use('/api',(req,res,next)=>mongoose.connection.readyState===1?next():res.status(503).json({error:'Service not ready. Try again shortly.'}));
 // credit a pending funding tx once, only if the paid amount matches
 async function creditOnce(reference,paid){
  const t=await Tx.findOneAndUpdate({ref:reference,status:'pending',amount:paid},{status:'success'});
@@ -115,4 +116,8 @@ app.get('/api/admin/tx',adm,wrap(async(req,res)=>{
  const tx=await Tx.find(q).sort({createdAt:-1}).limit(100).lean();const us=await User.find({_id:{$in:tx.map(t=>t.user)}}).select('username').lean();const m=Object.fromEntries(us.map(x=>[String(x._id),x.username]));
  res.json({tx:tx.map(t=>({...t,username:m[String(t.user)]||'deleted'}))})}));
 app.use(express.static(path.join(__dirname,'public')));
-mongoose.connect(E.MONGODB_URI).then(()=>app.listen(PORT,()=>console.log('Running on',PORT))).catch(e=>{console.error(e);process.exit(1)});
+app.listen(PORT,()=>console.log('Running on',PORT));
+function connectDb(){
+ if(!E.MONGODB_URI){console.warn('MONGODB_URI is not set. Pages work but the API is off until you add it.');return}
+ mongoose.connect(E.MONGODB_URI).then(()=>console.log('Database connected')).catch(e=>{console.error('Database error:',e.message);setTimeout(connectDb,10000)})}
+connectDb();
