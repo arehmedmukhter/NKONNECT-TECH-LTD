@@ -46,8 +46,9 @@ nav a span{display:block;font-size:20px}
 .lg .r{transform-origin:51.13% 51.38%;animation:spin 1.2s cubic-bezier(.5,0,.5,1) infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.lg,.lg .r{animation-duration:4s}}
-</style></head><body>
+#demo{position:fixed;left:10px;bottom:76px;z-index:12;background:#fff3cd;color:#664d03;border:1px solid #ffe69c;border-radius:10px;padding:6px 10px;font-size:11px;display:none;max-width:70%}</style></head><body>
 <div id="toast"></div>
+<div id="demo">DEMO MODE: fake money, data stays on this phone only</div>
 <div id="ld" class="on boot" aria-label="Loading"><div class="lg"><img class="r" src="icons/logo-ring.png" alt=""><img class="n" src="icons/logo-n.png" alt=""></div></div>
 
 <section class="screen" id="onb"><div class="slide">
@@ -101,12 +102,45 @@ const $=id=>document.getElementById(id),naira=n=>'₦'+Number(n).toLocaleString(
 const ls={g(k){try{return localStorage.getItem(k)}catch(e){return null}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}},d(k){try{localStorage.removeItem(k)}catch(e){}}};
 let U=null,pinBuf='',pinCb=null,busy=false;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
+
+// ---- DEMO MODE: used only when the server has no database set up (MONGODB_URI missing). Nothing here is real. ----
+let DEMO=false;
+const dget=()=>{try{return JSON.parse(localStorage.getItem('nk_demo'))||{users:{}}}catch(e){return{users:{}}}},dset=d=>{try{localStorage.setItem('nk_demo',JSON.stringify(d))}catch(e){}};
+function demoApi(p,method,b){
+ DEMO=true;$('demo').style.display='block';b=b||{};
+ const d=dget(),tk=ls.g('nk_token')||'',cu=tk.indexOf('demo:')===0?d.users[tk.slice(5)]:null;
+ const pub=u=>({name:u.name,username:u.username,phone:u.phone,email:u.email,balance:u.balance,hasPin:!!u.pin});
+ const need=()=>{if(!cu){logout(true);throw new Error('Please sign in again')}return cu},save=()=>dset(d);
+ const add=(u,desc,amount)=>{u.tx.unshift({desc,amount,status:'success',ref:'DEMO'+Date.now(),createdAt:new Date().toISOString()})};
+ if(p==='signup'){const un=String(b.username||'').trim().toLowerCase();
+  if(!b.name||!/^[a-z0-9_]{3,20}$/.test(un))throw new Error('Username: 3-20 letters, numbers or _');
+  if(!/^0\d{10}$/.test(b.phone||''))throw new Error('Enter an 11-digit phone number');
+  if(String(b.password||'').length<6)throw new Error('Password needs at least 6 characters');
+  if(d.users[un])throw new Error('Username already taken');
+  d.users[un]={name:b.name,username:un,phone:b.phone,email:b.email,pw:b.password,pin:null,balance:0,tx:[]};save();
+  return {token:'demo:'+un,user:pub(d.users[un])}}
+ if(p==='signin'){const u=d.users[String(b.username||'').trim().toLowerCase()];if(!u||u.pw!==b.password)throw new Error('Wrong username or password');return {token:'demo:'+u.username,user:pub(u)}}
+ if(p==='me')return {user:pub(need())};
+ if(p==='pin'){const u=need();if(!/^\d{4}$/.test(b.pin||''))throw new Error('PIN must be 4 digits');if(u.pin&&u.pin!==b.oldPin)throw new Error('Old PIN is wrong');u.pin=b.pin;save();return {ok:true}}
+ if(p==='account'){const u=need();delete d.users[u.username];save();return {ok:true}}
+ if(p==='fund/init'){const u=need(),a=Math.floor(Number(b.amount));if(!(a>=100))throw new Error('Minimum is ₦100');u.balance+=a;add(u,'Wallet funding (demo)',a);save();return {url:'/?reference=DEMO'}}
+ if(p.indexOf('fund/verify')===0)return {status:'success',user:pub(need())};
+ if(p.indexOf('data/plans')===0)return {plans:[['d1','1GB 30 days',300],['d2','2GB 30 days',600],['d3','5GB 30 days',1500],['d4','10GB 30 days',3000]].map(x=>({code:x[0],name:x[1],price:x[2]}))};
+ if(p==='buy'){const u=need();if(u.pin!==b.pin)throw new Error('Wrong PIN');const x=b.data||{};let amt,desc;
+  if(b.service==='air'){amt=Math.floor(Number(x.amount));desc='Airtime (demo) · '+x.network+' · '+x.phone}
+  else{const pl={d1:300,d2:600,d3:1500,d4:3000}[x.plan];if(!pl)throw new Error('Plan not available');amt=pl;desc='Data (demo) · '+x.network+' · '+x.phone}
+  if(!(amt>=50))throw new Error('Check the amount');if(amt>u.balance)throw new Error('Insufficient balance. Fund your wallet.');
+  u.balance-=amt;add(u,desc,-amt);save();return {status:'success',user:pub(u),message:'Successful (demo, nothing was bought)'}}
+ if(p==='history')return {tx:need().tx};
+ throw new Error('Not available in demo mode')}
 let ldN=0,ldT=null;
 function ld(on){ldN=Math.max(0,ldN+(on?1:-1));clearTimeout(ldT);const o=$('ld');
  if(ldN>0)ldT=setTimeout(()=>o.classList.add('on'),250);else if(!o.classList.contains('boot'))o.classList.remove('on')}
 async function api(...a){ld(1);try{return await apiRaw(...a)}finally{ld(0)}}
-async function apiRaw(p,method,body){const h={'Content-Type':'application/json'},t=ls.g('nk_token');if(t)h.Authorization='Bearer '+t;
+async function apiRaw(p,method,body){
+ if(DEMO)return demoApi(p,method,body);const h={'Content-Type':'application/json'},t=ls.g('nk_token');if(t)h.Authorization='Bearer '+t;
  try{const r=await fetch('/api/'+p,{method:method||'GET',headers:h,body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));
+  if(r.status===503&&j.nodb)return demoApi(p,method,body);
   if(r.status===401&&t&&!/PIN/.test(j.error||'')&&p!=='signin'){logout(true)}
   if(!r.ok)throw new Error(j.error||'Request failed');return j}catch(e){if(e instanceof TypeError)throw new Error('No connection. Try again.');throw e}}
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){toast(e.message)}busy=false}
