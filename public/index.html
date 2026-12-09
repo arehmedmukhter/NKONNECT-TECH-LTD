@@ -195,7 +195,7 @@ function fund(){run(async()=>{const a=Number($('fa').value);if(!(a>=100))return 
 async function wallet(){$('wb').textContent=naira(U.balance);
  try{const r=await api('history');$('hist').innerHTML=r.tx.length?r.tx.map(t=>`<div class="tx"><div>${t.desc}<small>${new Date(t.createdAt).toLocaleString()} · ${t.status}</small></div><b class="${t.amount<0?'neg':'pos'}">${t.amount<0?'-':'+'}${naira(Math.abs(t.amount))}</b></div>`).join(''):'<p class="pad" style="color:var(--mut)">No transactions yet.</p>'}catch(e){}}
 // start
-(async function(){ob();const q=new URLSearchParams(location.search),ref=q.get('reference')||q.get('trxref');
+(async function(){ob();const q=new URLSearchParams(location.search),ref=q.get('paymentReference')||q.get('reference')||q.get('trxref');
  if(ls.g('nk_token')){try{setUser(await api('me'));
   if(ref){history.replaceState(null,'','/');try{const r=await api('fund/verify?reference='+encodeURIComponent(ref));U=r.user;toast(r.status==='success'?'Wallet funded':'Payment not confirmed yet')}catch(e){toast(e.message)}}
   return go(U.hasPin?'home':'welcome')}catch(e){}}
